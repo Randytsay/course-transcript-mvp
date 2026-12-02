@@ -50,5 +50,18 @@ class RawClockTests(unittest.TestCase):
             ]), self.window)
 
 
+    def test_coalesces_split_bigram_missing_end_then_missing_start(self):
+        blob = self.blob([
+            {"word": "人", "startOffset": "1s", "endOffset": "1.200s"},
+            {"word": "肢", "startOffset": "1.200s"},
+            {"word": "體", "endOffset": "1.600s"},
+        ])
+        self.assertEqual(_parse_words(blob, self.window), [
+            {"word": "人", "start_ms": 101000, "end_ms": 101200},
+            {"word": "肢體", "start_ms": 101200, "end_ms": 101600,
+             "timing_resolution": "COALESCED_ZERO_DURATION_SEQUENCE"},
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()

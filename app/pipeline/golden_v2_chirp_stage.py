@@ -230,9 +230,14 @@ def _parse_words(raw_bytes: bytes, window: dict[str, Any]) -> list[dict[str, Any
                             or not isinstance(candidate.get("word"), str)
                             or not candidate["word"]):
                         raise V2Conflict("Speech word is invalid")
-                    candidate_start = _offset_ms(
-                        candidate.get("startOffset", "0s" if not words else "")
-                    ) + window["start_ms"]
+                    if "startOffset" in candidate:
+                        candidate_start = _offset_ms(candidate["startOffset"]) + window["start_ms"]
+                    elif not words and entry_index == 0:
+                        candidate_start = window["start_ms"]
+                    else:
+                        # Chirp V2 can split a zero-boundary bigram across two entries
+                        # where the first omits endOffset and the second omits startOffset.
+                        candidate_start = start
                     if candidate_start != start:
                         raise V2Conflict("missing word end has no same-time successor")
                     word_text += candidate["word"]
