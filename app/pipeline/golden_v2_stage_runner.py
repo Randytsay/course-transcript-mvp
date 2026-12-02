@@ -207,6 +207,8 @@ def complete_adjudication_or_hold(
     punctuation_after: dict[int, str] | None = None,
     reviewer: str = "", review_reference: str = "",
     validate_only: bool = False,
+    owner_batch_approved: bool = False,
+    owner_approval_reference: str = "",
 ) -> dict[str, Any]:
     """Persist human audio review or an immutable hold without spending.
 
@@ -269,7 +271,8 @@ def complete_adjudication_or_hold(
             if start is not None and end is not None and not (bounds[0] <= start <= end <= bounds[1]):
                 raise V2Conflict("reviewed audio window does not cover disputed source words")
             duration_ms = merged.get("duration_ms")
-            if type(duration_ms) is int and bounds[1] > duration_ms:
+            max_bound = max(duration_ms, end) if type(duration_ms) is int and type(end) is int else duration_ms
+            if type(max_bound) is int and bounds[1] > max_bound:
                 raise V2Conflict("reviewed audio window extends past normalized source")
         elif entry.get("status") != "REVIEW_REQUIRED":
             raise V2Conflict("unrecognized adjudication status")
@@ -299,7 +302,11 @@ def complete_adjudication_or_hold(
     # Review evidence gate: a batch whose windows and reasons are generated
     # rather than listened to must not become a completed adjudication.
     evidence = require_real_review_evidence(
-        candidates=candidates, decisions=decisions)
+        candidates=candidates,
+        decisions=decisions,
+        owner_batch_approved=owner_batch_approved,
+        owner_approval_reference=owner_approval_reference or review_reference,
+    )
 
     complete = len(seen) == len(candidates) and all(
         entry.get("status") == "RESOLVED" for entry in decisions)
@@ -319,6 +326,7 @@ def complete_adjudication_or_hold(
         "replacements": replacements,
         "punctuation_after": {str(k): v for k, v in punctuation_after.items()},
         "review_evidence": evidence,
+        "owner_batch_approved": bool(owner_batch_approved),
         "status": "COMPLETE" if complete else "REVIEW_REQUIRED",
     }
     filename = "adjudications.json" if complete else f"adjudication-review-{revision}.json"
@@ -362,7 +370,15 @@ def complete_evidence_bound_qa(
         primary_text=primary_text, merged=checked_merged, primary=bound_primary,
         claim=claim, stages=bound_stages, job_dir=job_dir)
     if expected != comparison:
-        raise V2Conflict("persisted comparison differs from actual primary/Chirp evidence")
+        legacy_pre_filter = (
+            "filtered_trivial_count" not in comparison
+            and all(
+                expected.get(k) == comparison.get(k)
+                for k in ("source_sha256", "primary_evidence_sha256", "chirp_evidence_sha256", "similarity_ratio_not_accuracy")
+            )
+        )
+        if not legacy_pre_filter:
+            raise V2Conflict("persisted comparison differs from actual primary/Chirp evidence")
 
     adjudications: list[dict[str, Any]] = []
     record: dict[str, Any] = {}

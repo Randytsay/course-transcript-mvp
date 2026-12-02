@@ -103,6 +103,31 @@ class BudgetedModels:
         return self.models.generate_content(model=model,contents=contents,config=config)
 
 
+def _runtime_env(key: str, default: str | None = None) -> str | None:
+    """Read hot-reloaded AI runtime env file first when enabled, else os.environ."""
+    hot = os.environ.get('AI_RUNTIME_HOT_RELOAD', '').strip().lower() in ('1', 'true', 'yes')
+    env_file = Path(os.environ.get('AI_RUNTIME_DIR', '/run/ai-runtime')) / 'ai-active.env'
+    if (hot or env_file.is_file()) and env_file.is_file():
+        try:
+            for line in env_file.read_text(encoding='utf-8').splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith('#') or '=' not in stripped:
+                    continue
+                k, v = stripped.split('=', 1)
+                if k.strip() == key:
+                    return v.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    return os.environ.get(key, default)
+
+
+def _require_runtime_env(key: str) -> str:
+    val = _runtime_env(key)
+    if not val:
+        raise V2Conflict(f'missing required runtime env: {key}')
+    return val
+
+
 def _root():
     path = Path(os.environ['COURSE_TRANSCRIPT_V2_ARTIFACT_ROOT'])
     if path.is_symlink(): raise V2Conflict('isolated runtime root required')
@@ -114,7 +139,7 @@ def _clients():
     from google import genai
     from google.genai import types
     from google.cloud import storage, speech_v2
-    project = os.environ['GOOGLE_CLOUD_PROJECT']
+    project = _require_runtime_env('GOOGLE_CLOUD_PROJECT')
     vertex = genai.Client(enterprise=True,project=project,location='global',
                          http_options=types.HttpOptions(api_version='v1',timeout=1800000,
                              retry_options=types.HttpRetryOptions(attempts=1)))
@@ -129,7 +154,7 @@ def _clients():
             operation_name=operation.name, request_id=row['request_id'],
             source_sha=row['source_sha'], input_uri=row['gcs_uri'], output_uri=row['output_uri'])).encode())
     return vertex, gcs, ChirpV2Gateway(speech_client=speech,storage_client=gcs,project=project,
-        project_number=os.environ.get('GOOGLE_CLOUD_PROJECT_NUMBER'), operation_recorder=record_operation)
+        project_number=_runtime_env('GOOGLE_CLOUD_PROJECT_NUMBER'), operation_recorder=record_operation)
 
 
 def paid_services(snapshot):
@@ -137,7 +162,7 @@ def paid_services(snapshot):
     if snapshot['stage'] not in {'gemini_primary','chirp_independent'}:
         raise V2Conflict('third model needs a separate grant and price')
     vertex, storage, gateway = _clients()
-    bucket = os.environ['GCS_BUCKET']
+    bucket = _require_runtime_env('GCS_BUCKET')
     common = dict(storage_client=storage,bucket_name=bucket,
                   object_prefix='golden-v2-runtime',overlap_seconds=10)
 
@@ -185,7 +210,7 @@ def recovery_services(snapshot):
 def repair_services(snapshot):
     root = _root(); _, grant = verify_job_grant(root=root,snapshot=snapshot)
     from google.cloud import storage, speech_v2
-    project = os.environ['GOOGLE_CLOUD_PROJECT']
+    project = _require_runtime_env('GOOGLE_CLOUD_PROJECT')
     gcs = storage.Client(project=project)
     speech = speech_v2.SpeechClient(client_options={'api_endpoint':'us-speech.googleapis.com'})
     def record_operation(row, operation):
@@ -199,12 +224,12 @@ def repair_services(snapshot):
     standard_gateway = ChirpV2Gateway(
         speech_client=speech, storage_client=gcs, project=project,
         dynamic_batching=False,
-        project_number=os.environ.get('GOOGLE_CLOUD_PROJECT_NUMBER'),
+        project_number=_runtime_env('GOOGLE_CLOUD_PROJECT_NUMBER'),
         operation_recorder=record_operation,
     )
     return dict(
         storage_client=gcs,
-        bucket_name=os.environ['GCS_BUCKET'],
+        bucket_name=_require_runtime_env('GCS_BUCKET'),
         object_prefix='golden-v2-runtime',
         standard_gateway=standard_gateway,
         estimate_window_cents=lambda w: standard_chirp_cents((w['end_ms'] - w['start_ms']) / 1000),

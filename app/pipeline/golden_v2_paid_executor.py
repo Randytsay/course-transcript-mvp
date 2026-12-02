@@ -58,7 +58,8 @@ def run_paid_executor_pass(*, database: Path, artifact_root: Path,
                 local = run_ready_local(ledger=ledger, job_id=job_id, job_dir=job_dir, worker_id=worker_id)
                 state = ledger.status(job_id)
                 pending = next((s for s in state['stages'] if s['state'] not in {'COMPLETE', 'SKIPPED'}), None)
-                if not pending or state['status'] not in {'QUEUED', 'PROCESSING'}:
+                if (not pending or state['status'] not in {'QUEUED', 'PROCESSING'}
+                        or local[-1]['action'] in {'HUMAN_AUDIO_REVIEW_REQUIRED', 'CHIRP_FIRST_REFERENCE_ALIGN_REQUIRED'}):
                     outcomes.append({'job_id': job_id, 'action': local[-1]['action']})
                     continue
                 stage = pending['name']

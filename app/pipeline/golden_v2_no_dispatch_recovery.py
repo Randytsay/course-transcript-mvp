@@ -22,6 +22,7 @@ SERVICES = ("aiplatform.googleapis.com", "generativelanguage.googleapis.com")
 NON_GENERATION_METHODS = frozenset({
     "google.cloud.aiplatform.v1beta1.ModelGardenService.GetPublisherModel",
     "google.cloud.aiplatform.v1.LlmUtilityService.CountTokens",
+    "google.cloud.location.Locations.GetLocation",
 })
 VISIBILITY_DELAY_SECONDS = 1800
 # The paid primary stage cannot run beyond this bounded window. Querying from

@@ -165,3 +165,14 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(recover.call_count, 1)
         self.assertIs(recover.call_args.kwargs['gateway'], sentinel['gateway'])
         self.assertEqual(result['outcomes'][0]['action'], 'WAITING_FOR_EXISTING_OPERATIONS')
+
+    def test_human_audio_review_required_holds_without_third_optional_dispatch(self):
+        with patch.object(dispatch, 'execute_approved_primary_stage',
+                          autospec=True, side_effect=self.complete):
+            self.run_pass()
+        c_claim = self.ledger.claim_next(self.fixture.job, worker_id='prior-chirp')
+        self.ledger.complete(c_claim, evidence_sha='b'*64, actual_cents=10)
+        cmp_claim = self.ledger.claim_next(self.fixture.job, worker_id='prior-cmp')
+        self.ledger.complete(cmp_claim, evidence_sha='c'*64, actual_cents=0, comparison_has_dispute=True)
+        result = self.run_pass(paid_services=lambda _: self.fail('must not dispatch third_optional'))
+        self.assertEqual(result['outcomes'][0]['action'], 'HUMAN_AUDIO_REVIEW_REQUIRED')

@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from app.jobs.golden_v2_ledger import GoldenV2Ledger, V2Conflict
 from app.providers.gemini_primary_audio import (
-    PROMPT_VERSION, assemble_windows, assemble_reviewed_overlaps,
+    PROMPT_VERSION, assemble_windows, assemble_reviewed_overlaps, auto_stitch_overlaps,
     run_window, PrimaryTranscriptError, validate_staged_windows,
     _paid_window_slot_digest,
 )
@@ -224,7 +224,7 @@ def execute_approved_primary_stage(
     if type(actual_cents) is not int or actual_cents < 0:
         ledger.mark_outcome_unknown(claim)
         raise V2Conflict("provider usage could not be reconciled to approved USD cents")
-    main = (assemble_windows(staged, records, local["source_duration_seconds"])
+    main = (auto_stitch_overlaps(staged, records, local["source_duration_seconds"])
             if not known_review else {
                 "text": "\n\n".join(r.get("text", "") for r in records),
                 "window_count": len(records), "structural_coverage": "INCOMPLETE",

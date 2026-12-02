@@ -46,6 +46,112 @@ def _anchors(source: str, target: str, limit: int) -> list[tuple[int, int, int]]
     return anchors
 
 
+
+
+_VARIANT_GROUPS = (
+    frozenset("他她它牠"),
+    frozenset("你妳"),
+    frozenset("台臺"),
+    frozenset("糖醣"),
+    frozenset("粘黏"),
+    frozenset("复復"),
+    frozenset("裡裏"),
+    frozenset("為爲"),
+    frozenset("著着"),
+    frozenset("群羣"),
+    frozenset("線綫"),
+    frozenset("峰峯"),
+    frozenset("略畧"),
+    frozenset("匯滙"),
+    frozenset("衛衞"),
+    frozenset("啟啓"),
+    frozenset("酰醯"),
+    frozenset("升昇"),
+    frozenset("佔占"),
+    frozenset("雇僱"),
+    frozenset("才纔"),
+    frozenset("只祇"),
+    frozenset("準准"),
+    frozenset("註注"),
+    frozenset("劃划"),
+    frozenset("秘祕"),
+    frozenset("夠够"),
+    frozenset("淨凈"),
+    frozenset("沉沈"),
+    frozenset("胜勝"),
+    frozenset("的得地"),
+    frozenset("了啦"),
+    frozenset("兇凶"),
+    frozenset("淀澱"),
+    frozenset("回迴"),
+    frozenset("系係"),
+    frozenset("發髮"),
+    frozenset("涵含"),
+)
+_VARIANT_MAP = {ch: sorted(group)[0] for group in _VARIANT_GROUPS for ch in group}
+_FILLER_CHARS = frozenset("呃額啊阿哎唉誒欸喔哦噢嗯唔呀呢吧嘛啦耶呵嘿哼嗨喂好唷哈")
+_TRIVIAL_SINGLE_CHARS = _FILLER_CHARS | frozenset("的了就是一子那這也都說來去嗎")
+
+
+
+_CN_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def _cn_to_int(text: str) -> str | None:
+    if not text:
+        return None
+    if text.isdigit():
+        return str(int(text))
+    if text == "十":
+        return "10"
+    if len(text) == 1 and text in _CN_DIGITS:
+        return str(_CN_DIGITS[text])
+    if "十" in text and len(text) <= 3:
+        parts = text.split("十")
+        if len(parts) == 2:
+            tens = 1 if parts[0] == "" else _CN_DIGITS.get(parts[0])
+            ones = 0 if parts[1] == "" else _CN_DIGITS.get(parts[1])
+            if tens is not None and ones is not None:
+                return str(tens * 10 + ones)
+    return None
+
+
+def _canon_variants(text: str) -> str:
+    return "".join(_VARIANT_MAP.get(ch, ch) for ch in text)
+
+
+def _strip_fillers(text: str) -> str:
+    return "".join(ch for ch in text if ch not in _FILLER_CHARS)
+
+
+def _is_trivial_candidate(item: dict[str, Any]) -> bool:
+    """Return True for orthographic variants, fillers, and 1-char particle noise."""
+    if item.get("kind") == "UNANCHORED_LONG_SPAN":
+        return False
+    a = str(item.get("chirp_normalized_excerpt", ""))
+    b = str(item.get("gemini_normalized_excerpt", ""))
+    if not a and not b:
+        return True
+    if a and b:
+        if _canon_variants(a) == _canon_variants(b):
+            return True
+        na, nb = _cn_to_int(a), _cn_to_int(b)
+        if na is not None and na == nb:
+            return True
+        if all(ch in _FILLER_CHARS for ch in a) and all(ch in _FILLER_CHARS for ch in b):
+            return True
+        sa, sb = _strip_fillers(a), _strip_fillers(b)
+        if sa and sb and _canon_variants(sa) == _canon_variants(sb):
+            return True
+        return False
+    non_empty = a or b
+    if len(non_empty) == 1 and non_empty in _TRIVIAL_SINGLE_CHARS:
+        return True
+    if len(non_empty) <= 3 and all(ch in _FILLER_CHARS for ch in non_empty):
+        return True
+    return False
+
+
 def compare_gemini_chirp(
     gemini_text: str, chirp_words: list[dict[str, Any]], *,
     max_characters: int = 12000, source_sha256: str | None = None,
@@ -134,6 +240,9 @@ def compare_gemini_chirp(
         a0, b0 = a1 + skip, b1 + skip
         matching += skip
         compared += skip
+    raw_count = len(candidates)
+    candidates = [c for c in candidates if not _is_trivial_candidate(c)]
+    filtered_trivial_count = raw_count - len(candidates)
     return {
         "kind": "golden_v2_primary_chirp_comparison",
         "source_sha256": source_sha256,
@@ -141,6 +250,7 @@ def compare_gemini_chirp(
         "exact_normalized_match": not candidates and source == target,
         "similarity_ratio_not_accuracy": matching / compared if compared else 0,
         "pending_review_count": len(candidates), "candidates": candidates,
+        "filtered_trivial_count": filtered_trivial_count,
         "unaligned_long_spans": sum(c["kind"] == "UNANCHORED_LONG_SPAN" for c in candidates),
         "alignment_method": "unique_monotonic_anchors_with_bounded_local_diff",
         "chirp_timing_authority": True, "auto_publish_authorized": False,

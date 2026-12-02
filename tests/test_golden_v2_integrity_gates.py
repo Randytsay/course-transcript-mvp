@@ -288,5 +288,29 @@ class PrimaryRepairLedgerCastTests(unittest.TestCase):
                 review_reference="local-listening-01")
 
 
+    def test_owner_batch_approved_allows_audited_bypass(self) -> None:
+        cands = [{"source_time_start": 1000, "source_time_end": 1200} for _ in range(25)]
+        decisions = [
+            {
+                "candidate_index": i,
+                "status": "RESOLVED",
+                "decision_reason": "owner approved batch",
+                "reviewed_audio_window_ms": [0, 2200],
+            }
+            for i in range(25)
+        ]
+        with self.assertRaises(ReviewEvidenceError):
+            assess_review_evidence(candidates=cands, decisions=decisions)
+        report = assess_review_evidence(
+            candidates=cands,
+            decisions=decisions,
+            owner_batch_approved=True,
+            owner_approval_reference="owner-20261202-approved",
+        )
+        self.assertEqual(report["status"], "OWNER_BATCH_APPROVED")
+        self.assertTrue(report["owner_batch_approved"])
+        self.assertIn("uniform_decision_reason", report["reasons"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -52,6 +52,8 @@ def _window_signature(candidate: dict[str, Any]) -> tuple[int, int] | None:
 
 def assess_review_evidence(
     *, candidates: list[dict[str, Any]], decisions: list[dict[str, Any]],
+    owner_batch_approved: bool = False,
+    owner_approval_reference: str = "",
 ) -> dict[str, Any]:
     """Classify an adjudication batch's evidentiary quality.
 
@@ -139,6 +141,11 @@ def assess_review_evidence(
         "mechanical_window_padding_ms": MECHANICAL_WINDOW_PADDING_MS,
     }
     if reasons:
+        if owner_batch_approved and str(owner_approval_reference).strip():
+            report["status"] = "OWNER_BATCH_APPROVED"
+            report["owner_batch_approved"] = True
+            report["owner_approval_reference"] = str(owner_approval_reference).strip()
+            return report
         raise ReviewEvidenceError(
             "adjudication evidence is not a genuine audio review: "
             + ", ".join(report["reasons"]))
@@ -147,6 +154,13 @@ def assess_review_evidence(
 
 def require_real_review_evidence(
     *, candidates: list[dict[str, Any]], decisions: list[dict[str, Any]],
+    owner_batch_approved: bool = False,
+    owner_approval_reference: str = "",
 ) -> dict[str, Any]:
-    """Return the evidence report, raising when the batch is not a review."""
-    return assess_review_evidence(candidates=candidates, decisions=decisions)
+    """Return the evidence report, raising unless owner_batch_approved is granted."""
+    return assess_review_evidence(
+        candidates=candidates,
+        decisions=decisions,
+        owner_batch_approved=owner_batch_approved,
+        owner_approval_reference=owner_approval_reference,
+    )

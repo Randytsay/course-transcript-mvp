@@ -404,3 +404,90 @@ def assemble_reviewed_overlaps(
         "discarded_window_text": removed,
         "ready_for_chirp_comparison": True, "golden_approved": False,
     }
+
+
+def _norm_with_index_map(text: str) -> tuple[str, list[int]]:
+    import unicodedata
+    chars: list[str] = []
+    indices: list[int] = []
+    for i, ch in enumerate(text):
+        normalized = unicodedata.normalize("NFKC", ch)
+        if any(unicodedata.category(c)[0] in {"L", "N"} for c in normalized):
+            chars.append(normalized.casefold())
+            indices.append(i)
+    return "".join(chars), indices
+
+
+def auto_stitch_overlaps(
+    windows: list[dict[str, Any]],
+    records: list[dict[str, Any]],
+    duration_seconds: float,
+    *,
+    min_match_chars: int = 8,
+    tail_chars: int = 700,
+    head_chars: int = 700,
+) -> dict[str, Any]:
+    """Auto-stitch overlapping Gemini windows when text overlap matches cleanly.
+
+    Falls back to the unmerged `assemble_windows` result (requiring manual review)
+    if any seam cannot be anchored with at least `min_match_chars` normalized chars.
+    """
+    from difflib import SequenceMatcher
+
+    baseline = assemble_windows(windows, records, duration_seconds)
+    review_items = baseline.get("review_items") or []
+    if not review_items:
+        return baseline
+    if any(item.get("reason") != "overlap_audio_alignment_required" for item in review_items):
+        return baseline
+
+    texts = [str(record["text"]).strip() for record in records]
+    cuts: dict[tuple[int, int], tuple[int, int]] = {}
+    stitched_seams: list[dict[str, Any]] = []
+
+    for item in review_items:
+        left_idx, right_idx = item["between_windows"]
+        left_text, right_text = texts[left_idx], texts[right_idx]
+        l_off = max(0, len(left_text) - tail_chars)
+        nl, l_map = _norm_with_index_map(left_text[l_off:])
+        nr, r_map = _norm_with_index_map(right_text[:head_chars])
+        if len(nl) < min_match_chars or len(nr) < min_match_chars:
+            return baseline
+        sm = SequenceMatcher(None, nl, nr, autojunk=False)
+        blocks = [b for b in sm.get_matching_blocks() if b.size >= min_match_chars]
+        if not blocks:
+            return baseline
+        best = max(blocks, key=lambda b: b.size)
+        left_keep = l_off + l_map[best.a + best.size - 1] + 1
+        right_drop = r_map[best.b + best.size - 1] + 1
+        if not (0 < left_keep <= len(left_text)) or not (0 <= right_drop < len(right_text)):
+            return baseline
+        cuts[(left_idx, right_idx)] = (left_keep, right_drop)
+        stitched_seams.append({
+            "between_windows": [left_idx, right_idx],
+            "left_keep_chars": left_keep,
+            "right_drop_chars": right_drop,
+            "matched_normalized_chars": best.size,
+        })
+
+    contributed: list[str] = []
+    removed: list[dict[str, Any]] = []
+    for index, text in enumerate(texts):
+        start = cuts[(index - 1, index)][1] if (index - 1, index) in cuts else 0
+        end = cuts[(index, index + 1)][0] if (index, index + 1) in cuts else len(text)
+        if end <= start or not text[start:end].strip():
+            return baseline
+        contributed.append(text[start:end])
+        removed.append({"window": index, "prefix": text[:start], "suffix": text[end:]})
+
+    return {
+        "text": "\n\n".join(contributed),
+        "window_count": len(windows),
+        "structural_coverage": "PASS",
+        "acoustic_coverage": "AUTO_STITCHED_SEAMS_UNVERIFIED",
+        "review_items": [],
+        "auto_stitched_seams": stitched_seams,
+        "discarded_window_text": removed,
+        "ready_for_chirp_comparison": True,
+        "golden_approved": False,
+    }

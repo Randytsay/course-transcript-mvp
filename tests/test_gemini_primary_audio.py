@@ -195,5 +195,33 @@ class GoldenPrimaryAudioTests(unittest.TestCase):
                 seam_decisions=[{**decisions[0], "left_keep_chars": 0}, decisions[1]])
 
 
+    def test_auto_stitch_overlaps_merges_clean_seam(self) -> None:
+        windows = [win(0, 0, 60), win(1, 50, 110, "gs://private-bucket/w1.wav")]
+        records = [
+            {"status": "COMPLETE", "finish_reason": "STOP",
+             "text": "前面講了很多，多數的朋友沒有辦法直接",
+             "identity": {"window": {k: windows[0][k] for k in ("index", "start_seconds", "end_seconds", "gcs_uri", "mime_type")}}},
+            {"status": "COMPLETE", "finish_reason": "STOP",
+             "text": "多數的朋友沒有辦法直接這麼快就轉念。",
+             "identity": {"window": {k: windows[1][k] for k in ("index", "start_seconds", "end_seconds", "gcs_uri", "mime_type")}}},
+        ]
+        result = primary.auto_stitch_overlaps(windows, records, 110)
+        self.assertTrue(result["ready_for_chirp_comparison"])
+        self.assertEqual(result["review_items"], [])
+        self.assertEqual(result["text"], "前面講了很多，多數的朋友沒有辦法直接\n\n這麼快就轉念。")
+
+    def test_auto_stitch_overlaps_falls_back_when_unmatched(self) -> None:
+        windows = [win(0, 0, 60), win(1, 50, 110, "gs://private-bucket/w1.wav")]
+        records = [
+            {"status": "COMPLETE", "finish_reason": "STOP", "text": "完全不同的甲段",
+             "identity": {"window": {k: windows[0][k] for k in ("index", "start_seconds", "end_seconds", "gcs_uri", "mime_type")}}},
+            {"status": "COMPLETE", "finish_reason": "STOP", "text": "完全不同的乙段",
+             "identity": {"window": {k: windows[1][k] for k in ("index", "start_seconds", "end_seconds", "gcs_uri", "mime_type")}}},
+        ]
+        result = primary.auto_stitch_overlaps(windows, records, 110)
+        self.assertFalse(result["ready_for_chirp_comparison"])
+        self.assertEqual(len(result["review_items"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

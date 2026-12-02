@@ -75,5 +75,28 @@ class ThreeEnginePreparationTests(unittest.TestCase):
         self.assertTrue(all(c["source_time_start"] is None for c in result["candidates"]))
 
 
+    def test_trivial_variants_and_fillers_are_filtered(self) -> None:
+        words = [
+            {"word": "好", "start_ms": 100, "end_ms": 200},
+            {"word": "呃", "start_ms": 200, "end_ms": 300},
+            {"word": "你", "start_ms": 300, "end_ms": 400},
+            {"word": "吃", "start_ms": 400, "end_ms": 500},
+            {"word": "糖", "start_ms": 500, "end_ms": 600},
+            {"word": "喔", "start_ms": 600, "end_ms": 700},
+        ]
+        result = compare_gemini_chirp("妳吃醣", words)
+        self.assertEqual(result["pending_review_count"], 0)
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["filtered_trivial_count"], 2)
+
+    def test_negation_omission_is_never_filtered(self) -> None:
+        words = [
+            {"word": "我不吃", "start_ms": 100, "end_ms": 400},
+        ]
+        result = compare_gemini_chirp("我吃", words)
+        self.assertEqual(result["pending_review_count"], 1)
+        self.assertEqual(result["candidates"][0]["chirp_normalized_excerpt"], "不")
+
+
 if __name__ == "__main__":
     unittest.main()
