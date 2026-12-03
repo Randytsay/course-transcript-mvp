@@ -20,7 +20,7 @@ from app.providers.gemini_primary_audio import _paid_window_slot_digest
 
 
 DIRECTORIES = {
-    "gemini_primary": ("gemini-primary", "gemini-3.8-flash"),
+    "gemini_primary": ("gemini-primary", "gemini-4-hydrogen"),
     "third_optional": ("gemini-third", "gemini-3.5-transcribe"),
 }
 WINDOW_KEYS = ("index", "start_seconds", "end_seconds", "gcs_uri", "mime_type")

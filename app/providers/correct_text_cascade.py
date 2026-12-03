@@ -22,12 +22,12 @@ from google.genai import types
 from app.providers import correct_text as base
 from app.providers.correction_guard import content_guard
 
-ACTIVE_MODEL = "gemini-3.8-flash"
+ACTIVE_MODEL = "gemini-4-hydrogen"
 PRIMARY_MODEL = os.getenv("CORRECTION_PRIMARY_MODEL", ACTIVE_MODEL)
 ESCALATION_MODEL = os.getenv("CORRECTION_ESCALATION_MODEL", ACTIVE_MODEL)
 if PRIMARY_MODEL != ACTIVE_MODEL or ESCALATION_MODEL != ACTIVE_MODEL:
     raise RuntimeError(
-        "text correction is locked to gemini-3.8-flash; "
+        "text correction is locked to gemini-4-hydrogen; "
         "set CORRECTION_PRIMARY_MODEL and CORRECTION_ESCALATION_MODEL accordingly"
     )
 PROMPT_VERSION = "fixed-segments-v6-cascade-gemini-3.8"

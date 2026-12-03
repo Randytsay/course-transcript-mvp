@@ -62,7 +62,7 @@ def evaluate_recognition(
     return {
         "schema": "golden-v2-recognition-flow-v1",
         "mode": mode,
-        "model_order": ["gemini-3.8-flash", "chirp_3"] +
+        "model_order": ["gemini-4-hydrogen", "chirp_3"] +
                        (["gemini-3.5-transcribe"] if should_run_third else []),
         "gemini_primary": main,
         "chirp_gemini_comparison": difference,

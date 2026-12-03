@@ -23,7 +23,7 @@ STAGES = (
 )
 RESTARTABLE_LOCAL_STAGES = frozenset({"compare", "adjudication", "golden_qa"})
 MODEL_BY_STAGE = {
-    "gemini_primary": "gemini-3.8-flash",
+    "gemini_primary": "gemini-4-hydrogen",
     "chirp_independent": "chirp_3",
     "third_optional": "gemini-3.5-transcribe",
 }

@@ -183,16 +183,16 @@ class GoldenV2LedgerTests(unittest.TestCase):
         self.approve(job)
         claim = self.store.claim_next(job, worker_id="A")
         validate = self.store.provider_approval_validator(claim)
-        self.assertFalse(validate(claim["claim"], "a"*64, "gemini-3.8-flash", window()))
+        self.assertFalse(validate(claim["claim"], "a"*64, "gemini-4-hydrogen", window()))
         self.store.register_window(claim, window())
-        self.assertTrue(validate(claim["claim"], "a"*64, "gemini-3.8-flash", window()))
-        self.assertFalse(validate("fake", "a"*64, "gemini-3.8-flash", window()))
-        self.assertFalse(validate(claim["claim"], "b"*64, "gemini-3.8-flash", window()))
+        self.assertTrue(validate(claim["claim"], "a"*64, "gemini-4-hydrogen", window()))
+        self.assertFalse(validate("fake", "a"*64, "gemini-4-hydrogen", window()))
+        self.assertFalse(validate(claim["claim"], "b"*64, "gemini-4-hydrogen", window()))
         self.assertFalse(validate(claim["claim"], "a"*64, "gemini-3.5-transcribe", window()))
-        self.assertFalse(validate(claim["claim"], "a"*64, "gemini-3.8-flash",
+        self.assertFalse(validate(claim["claim"], "a"*64, "gemini-4-hydrogen",
                                   {**window(), "gcs_uri": "gs://test-private/other.wav"}))
         self.done(claim)
-        self.assertFalse(validate(claim["claim"], "a"*64, "gemini-3.8-flash", window()))
+        self.assertFalse(validate(claim["claim"], "a"*64, "gemini-4-hydrogen", window()))
 
     def test_quality_mode_exact_order_and_no_automatic_publish(self):
         job = self.create()

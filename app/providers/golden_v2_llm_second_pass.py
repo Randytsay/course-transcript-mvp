@@ -133,7 +133,7 @@ def _default_vertex_flash_caller() -> Callable[[str], str]:
 
     def _call(prompt: str) -> str:
         resp = vertex.models.generate_content(
-            model="gemini-3.8-flash",
+            model="gemini-4-hydrogen",
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SECOND_PASS_SYSTEM_PROMPT,

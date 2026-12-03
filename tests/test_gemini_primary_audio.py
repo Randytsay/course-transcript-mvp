@@ -71,7 +71,7 @@ class GoldenPrimaryAudioTests(unittest.TestCase):
             first = primary.run_window(**opts)
             second = primary.run_window(**opts)
             self.assertEqual(first, second)
-            self.assertEqual(first["identity"]["model"], "gemini-3.8-flash")
+            self.assertEqual(first["identity"]["model"], "gemini-4-hydrogen")
             self.assertEqual(first["status"], "COMPLETE")
             client.models.generate_content.assert_called_once()
             self.assertEqual(len(list(Path(root).rglob("*.json"))), 1)

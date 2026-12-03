@@ -92,7 +92,7 @@ def build_paid_smoke_plan(
         "clip_duration_seconds": 240,
         "clip_is_independent_drive_source": False,
         "models_in_order": [
-            "gemini-3.8-flash", "chirp_3", "gemini-3.5-transcribe",
+            "gemini-4-hydrogen", "chirp_3", "gemini-3.5-transcribe",
         ],
         "cap_usd_cents": max_total_cents,
         "stage_reservation_caps_usd_cents": stages,

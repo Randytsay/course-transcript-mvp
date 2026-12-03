@@ -13,7 +13,7 @@ from app.providers.gemini_primary_audio import _paid_window_slot_digest
 from scripts.golden_v2_audit_slots import audit_paid_window_slots
 
 
-def identity(model: str = "gemini-3.8-flash") -> dict:
+def identity(model: str = "gemini-4-hydrogen") -> dict:
     result = {
         "model": model, "source_sha256": "b" * 64,
         "window": {
@@ -22,7 +22,7 @@ def identity(model: str = "gemini-3.8-flash") -> dict:
             "mime_type": "audio/flac",
         },
     }
-    if model == "gemini-3.8-flash":
+    if model == "gemini-4-hydrogen":
         result.update(prompt_version="old-prompt", context_sha256="a" * 64)
     else:
         result["config"] = {"mode": "VERBATIM"}

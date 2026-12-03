@@ -22,7 +22,7 @@ class ProviderAdapterTests(unittest.TestCase):
                 model_dump=lambda **_: {"candidates": [{"finish_reason": "STOP"}],
                                        "usage_metadata": {"prompt_token_count": 100,
                                                           "candidates_token_count": 10}}))))
-        gemini_smoke_call(client=client, model="gemini-3.8-flash", gcs_uri=URI,
+        gemini_smoke_call(client=client, model="gemini-4-hydrogen", gcs_uri=URI,
                           bucket=BUCKET, clip_sha256=CLIP_SHA)
         self.assertEqual(requests[0]["config"].http_options.retry_options.attempts, 1)
         self.assertEqual(requests[0]["config"].http_options.timeout, 180000)
@@ -46,7 +46,7 @@ class ProviderAdapterTests(unittest.TestCase):
             text="raw text", parts=[], model_dump=lambda **_:
                 {"candidates": [{"finish_reason": "MAX_TOKENS"}]})))
         with self.assertRaises(SmokeProviderError):
-            gemini_smoke_call(client=client, model="gemini-3.8-flash", gcs_uri=URI,
+            gemini_smoke_call(client=client, model="gemini-4-hydrogen", gcs_uri=URI,
                               bucket=BUCKET, clip_sha256=CLIP_SHA,
                               part_factory=lambda x: x, config_factory=lambda x: x,
                               evidence_sink=events.append)
@@ -97,7 +97,7 @@ class ProviderAdapterTests(unittest.TestCase):
                               },
                           })
         client = NS(models=FakeModels())
-        for model in ("gemini-3.8-flash", "gemini-3.5-transcribe"):
+        for model in ("gemini-4-hydrogen", "gemini-3.5-transcribe"):
             result = gemini_smoke_call(
                 client=client, model=model, gcs_uri=URI,
                 bucket=BUCKET, clip_sha256=CLIP_SHA,
@@ -109,7 +109,7 @@ class ProviderAdapterTests(unittest.TestCase):
             self.assertEqual(result["text"], "佛法說明與示例")
             self.assertGreater(smoke_cost_cents(result), 0)
         self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0]["model"], "gemini-3.8-flash")
+        self.assertEqual(calls[0]["model"], "gemini-4-hydrogen")
         self.assertEqual(calls[1]["model"], "gemini-3.5-transcribe")
         self.assertEqual(calls[0]["contents"][-1], ("audio/flac", URI))
         self.assertEqual(len(calls[1]["contents"]), 1)
@@ -123,7 +123,7 @@ class ProviderAdapterTests(unittest.TestCase):
         ))
         with self.assertRaisesRegex(SmokeProviderError, "token usage"):
             gemini_smoke_call(
-                client=client, model="gemini-3.8-flash",
+                client=client, model="gemini-4-hydrogen",
                 gcs_uri=URI, bucket=BUCKET, clip_sha256=CLIP_SHA,
                 part_factory=lambda url: url,
                 config_factory=lambda model: model,
@@ -253,7 +253,7 @@ class ProviderAdapterTests(unittest.TestCase):
 
     def test_usage_cost_rates_and_fail_closed(self):
         self.assertEqual(smoke_cost_cents({
-            "model": "gemini-3.8-flash",
+            "model": "gemini-4-hydrogen",
             "usage_metadata": {
                 "prompt_token_count": 20000,
                 "candidates_token_count": 1000,
@@ -269,7 +269,7 @@ class ProviderAdapterTests(unittest.TestCase):
         }), 3)
         for record in (
             {"model": "chirp_3", "billed_duration_seconds": None},
-            {"model": "gemini-3.8-flash", "usage_metadata": {}},
+            {"model": "gemini-4-hydrogen", "usage_metadata": {}},
             {"model": "gemini-3.5-transcribe",
              "usage_metadata": {"prompt_token_count": -3,
                                 "candidates_token_count": 300}},

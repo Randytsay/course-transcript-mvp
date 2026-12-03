@@ -111,7 +111,7 @@ def verify_primary_refusal(*, job_dir, job_id, source_sha, evidence_sha, actual_
     refused = False
     for item in report['window_evidence']:
         identity = item['identity']
-        if identity.get('source_sha256') != source_sha or identity.get('model') != 'gemini-3.8-flash':
+        if identity.get('source_sha256') != source_sha or identity.get('model') not in {"gemini-4-hydrogen", "gemini-3.8-flash"}:
             raise V2Conflict('wrong raw model/source')
         # Resolve by checksum, never accept caller-controlled audit paths.
         matches = [p for p in (root / 'gemini-primary').glob('*.json')

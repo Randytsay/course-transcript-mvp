@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from app.pipeline.golden_v2_live_smoke_plan import build_paid_smoke_plan
 
-MODELS = ("gemini-3.8-flash", "chirp_3", "gemini-3.5-transcribe")
+MODELS = ("gemini-4-hydrogen", "chirp_3", "gemini-3.5-transcribe")
 
 
 class SmokeConflict(ValueError):

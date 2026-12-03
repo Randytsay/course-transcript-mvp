@@ -23,7 +23,7 @@ from app.providers.golden_v2_immutable import store_immutable_bytes
 POLICY_ID = "explicit-folder-600c-20261025"
 CAP_CENTS = 600
 MODE = "FLASH_CHIRP"
-ALLOWED_MODELS = ["gemini-3.8-flash", "chirp_3"]
+ALLOWED_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "chirp_3"]
 SCOPE = "OWNER_SUBMITTED_FOLDER_ONLY"
 
 

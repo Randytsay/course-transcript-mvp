@@ -67,7 +67,7 @@ class GoldenV2PaidDispatchTests(unittest.TestCase):
         self.assertTrue(one["local_review_ready"])
         self.assertEqual(one["job_revision"], 1)
         self.assertEqual(one["stage"], "gemini_primary")
-        self.assertEqual(one["proposed_provider_model"], "gemini-3.8-flash")
+        self.assertEqual(one["proposed_provider_model"], "gemini-4-hydrogen")
         self.assertEqual(one["stage_estimate_usd_cents"], 30)
         self.assertEqual(one["aggregate_exposure_usd_cents"], 60)
         self.assertEqual(len(one["review_fingerprint_sha256"]), 64)

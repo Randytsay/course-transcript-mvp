@@ -93,7 +93,7 @@ class BudgetedModels:
         self.models = client.models
 
     def generate_content(self, *, model, contents, config):
-        if model != 'gemini-3.8-flash': raise V2Conflict('unexpected model')
+        if model not in ('gemini-4-hydrogen', 'gemini-3.8-flash'): raise V2Conflict('unexpected model')
         counted = self.models.count_tokens(model=model,contents=contents)
         tokens = getattr(counted,'total_tokens',None)
         if type(tokens) is not int or not 0 < tokens <= INPUT_TOKEN_CAP:
@@ -180,7 +180,7 @@ def paid_services(snapshot):
         session = AuthorizedSession(credentials)
         # Model Garden GET uses the publisher resource, not an inference URL
         # with project/location (which returns 404 even for callable models).
-        model = session.get('https://aiplatform.googleapis.com/v1beta1/publishers/google/models/gemini-3.8-flash',timeout=20)
+        model = session.get('https://aiplatform.googleapis.com/v1beta1/publishers/google/models/gemini-4-hydrogen',timeout=20)
         permissions = session.get(f'https://storage.googleapis.com/storage/v1/b/{bucket}/iam/testPermissions',
                                   params={'permissions':['storage.objects.create','storage.objects.get','storage.objects.list']},timeout=20)
         expected = {'storage.objects.create','storage.objects.get','storage.objects.list'}

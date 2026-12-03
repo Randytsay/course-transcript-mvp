@@ -97,7 +97,7 @@ def verify_primary_overlap_artifacts(
             expected_window = {key: window[key] for key in (
                 "index", "start_seconds", "end_seconds", "gcs_uri", "mime_type")}
             if (not isinstance(identity, dict)
-                    or identity.get("model") != "gemini-3.8-flash"
+                    or identity.get("model") not in {"gemini-4-hydrogen", "gemini-3.8-flash"}
                     or identity.get("prompt_version") != PROMPT_VERSION
                     or identity.get("source_sha256") != source_sha
                     or identity.get("window") != expected_window

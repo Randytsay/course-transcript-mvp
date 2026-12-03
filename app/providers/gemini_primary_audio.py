@@ -13,7 +13,7 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-4-hydrogen"
 PROMPT_VERSION = "golden-v2-primary-audio-v1"
 MAX_WINDOW_SECONDS = 2700
 ALLOWED_MIME = {"audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/flac", "audio/ogg", "audio/mp4", "audio/aac", "audio/webm"}

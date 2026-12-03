@@ -49,7 +49,7 @@ class SDKLifecycleTests(unittest.TestCase):
         del client
         gc.collect()
         with self.assertRaisesRegex(RuntimeError, "client has been closed"):
-            models.count_tokens(model="gemini-3.8-flash", contents="offline")
+            models.count_tokens(model="gemini-4-hydrogen", contents="offline")
         self.assertEqual(self.requests, [])
 
     def test_factory_keeps_client_alive_through_count_and_generation(self):
@@ -67,7 +67,7 @@ class SDKLifecycleTests(unittest.TestCase):
         models = services["stage_options"]["vertex_client"].models
         try:
             from google.genai import types
-            response = models.generate_content(model="gemini-3.8-flash",
+            response = models.generate_content(model="gemini-4-hydrogen",
                 contents=["offline", types.Part.from_uri(
                     file_uri="gs://offline-test/audio.flac", mime_type="audio/flac")],
                 config=types.GenerateContentConfig(

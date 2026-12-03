@@ -69,7 +69,7 @@ def _primary_hold_diagnostic(job: Path, job_id: str, source_sha: str,
             bound_window = {key: window.get(key) for key in (
                 'index', 'start_seconds', 'end_seconds', 'gcs_uri', 'mime_type')}
             if (not isinstance(identity, dict) or
-                    identity.get('model') != 'gemini-3.8-flash' or
+                    identity.get('model') not in {"gemini-4-hydrogen", "gemini-3.8-flash"} or
                     identity.get('prompt_version') != PROMPT_VERSION or
                     identity.get('source_sha256') != source_sha or
                     not isinstance(identity.get('context_sha256'), str) or

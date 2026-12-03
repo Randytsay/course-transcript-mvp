@@ -112,7 +112,7 @@ class GCSV2StageTests(TestCase):
         self.assertEqual(staged, self.upload())
         self.assertEqual(sum(x.upload_count for x in self.cloud.blobs.values()), 2)
         self.assertTrue(self.db.provider_approval_validator(self.claim)(
-            self.claim["claim"], self.claim["source_sha"], "gemini-3.8-flash", staged[0],
+            self.claim["claim"], self.claim["source_sha"], "gemini-4-hydrogen", staged[0],
         ))
 
     def test_clips_changed_after_preflight_block_before_network(self):

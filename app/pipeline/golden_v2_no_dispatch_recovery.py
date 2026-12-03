@@ -304,7 +304,7 @@ def _load_bound_attempt(job_dir: Path, evidence: dict[str, Any],
     identity_sha = hashlib.sha256(json.dumps(
         identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     if (record.get("status") != "OUTCOME_UNKNOWN"
-            or identity.get("model") != "gemini-3.8-flash"
+            or identity.get("model") not in {"gemini-4-hydrogen", "gemini-3.8-flash"}
             or identity.get("source_sha256") != source_sha
             or identity.get("window", {}).get("index") != 0
             or identity.get("window", {}).get("start_seconds") != 0
@@ -359,7 +359,7 @@ def _verify_reconciled_attempt(job_dir: Path, evidence: dict[str, Any],
     except (UnicodeError, ValueError, TypeError, KeyError) as exc:
         raise V2Conflict("no-dispatch raw attempt archive is malformed") from exc
     if (not isinstance(identity, dict) or record.get("status") != "OUTCOME_UNKNOWN"
-            or identity.get("model") != "gemini-3.8-flash"
+            or identity.get("model") not in {"gemini-4-hydrogen", "gemini-3.8-flash"}
             or identity.get("source_sha256") != source_sha
             or identity.get("window", {}).get("index") != 0
             or identity.get("window", {}).get("start_seconds") != 0
@@ -490,7 +490,7 @@ def verify_unsubmitted_primary_reconciliation_history(
             if (not isinstance(active_identity, dict)
                     or active_record.get("status") != "OUTCOME_UNKNOWN"
                     or active_identity.get("source_sha256") != source_sha
-                    or active_identity.get("model") != "gemini-3.8-flash"
+                    or active_identity.get("model") not in {"gemini-4-hydrogen", "gemini-3.8-flash"}
                     or active_identity.get("window", {}).get("index") != 0
                     or active_paths[0].name != _paid_window_slot_digest(active_identity) + ".json"):
                 return False
@@ -571,7 +571,7 @@ def reconcile_primary_no_dispatch(*, ledger: GoldenV2Ledger, job_id: str,
         audit_path, prior_record = candidates[0]
         identity = prior_record.get("identity")
         if (not isinstance(identity, dict)
-                or identity.get("model") != "gemini-3.8-flash"
+                or identity.get("model") not in {"gemini-4-hydrogen", "gemini-3.8-flash"}
                 or identity.get("window", {}).get("index") != ambiguous["unresolved_window_index"]
                 or identity.get("window", {}).get("start_seconds") != 0):
             raise V2Conflict("unknown primary audit model identity mismatch")
@@ -663,7 +663,7 @@ def reconcile_primary_no_dispatch(*, ledger: GoldenV2Ledger, job_id: str,
         audit_path, prior_record = candidates[0]
         identity = prior_record.get("identity")
         if (not isinstance(identity, dict)
-                or identity.get("model") != "gemini-3.8-flash"
+                or identity.get("model") not in {"gemini-4-hydrogen", "gemini-3.8-flash"}
                 or identity.get("window", {}).get("index") != ambiguous["unresolved_window_index"]
                 or identity.get("window", {}).get("start_seconds") != 0):
             raise V2Conflict("unknown primary audit model identity mismatch")

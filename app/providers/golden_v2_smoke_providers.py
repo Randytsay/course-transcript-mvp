@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 from app.providers.gemini_primary_audio import INSTRUCTION
 
-MODELS = ("gemini-3.8-flash", "chirp_3", "gemini-3.5-transcribe")
+MODELS = ("gemini-4-hydrogen", "chirp_3", "gemini-3.5-transcribe")
 
 
 class SmokeProviderError(ValueError):

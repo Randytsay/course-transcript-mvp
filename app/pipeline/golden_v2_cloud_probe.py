@@ -35,7 +35,7 @@ def probe_read_only(
     endpoints = {
         "gemini_3_8_model_get": (
             f"https://aiplatform.googleapis.com/v1/projects/{project}/"
-            "locations/global/publishers/google/models/gemini-3.8-flash"
+            "locations/global/publishers/google/models/gemini-4-hydrogen"
         ),
         "gemini_3_5_transcribe_model_get": (
             f"https://aiplatform.googleapis.com/v1/projects/{project}/"

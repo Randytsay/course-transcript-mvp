@@ -28,19 +28,19 @@ class GeminiModelPolicyTests(unittest.TestCase):
     def test_text_correction_targets_gemini38(self) -> None:
         self.assertEqual(
             assigned_string(PROVIDERS / "correct_text.py", "MODEL"),
-            "gemini-3.8-flash",
+            "gemini-4-hydrogen",
         )
 
     def test_cascade_targets_gemini38(self) -> None:
         self.assertEqual(
             assigned_string(PROVIDERS / "correct_text_cascade.py", "ACTIVE_MODEL"),
-            "gemini-3.8-flash",
+            "gemini-4-hydrogen",
         )
 
     def test_audio_primary_stays_gemini38(self) -> None:
         self.assertEqual(
             assigned_string(PROVIDERS / "gemini_primary_audio.py", "MODEL"),
-            "gemini-3.8-flash",
+            "gemini-4-hydrogen",
         )
 
     def test_prompt_versions_record_text_model_and_exclude_25(self) -> None:
