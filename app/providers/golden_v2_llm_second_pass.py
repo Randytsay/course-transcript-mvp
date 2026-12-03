@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import threading
 from typing import Any, Callable
 
 from app.providers.golden_v2_compare import _is_trivial_candidate, _letters
@@ -83,7 +84,10 @@ def run_llm_second_pass(
             '{"index": int, "verdict": "AUTO_GEMINI"|"AUTO_CHIRP"|"NEEDS_HUMAN", "reason": "..."}。\n'
             f"待判讀項目：\n{json.dumps(payload, ensure_ascii=False)}"
         )
-        raw = llm_caller(prompt)
+        try:
+            raw = llm_caller(prompt)
+        except Exception:
+            raw = "[]"
         parsed = _parse_json_array(raw)
         by_idx = {int(item["index"]): item for item in parsed if isinstance(item, dict) and "index" in item}
         out: list[dict[str, Any]] = []
@@ -143,16 +147,26 @@ def _default_vertex_flash_caller() -> Callable[[str], str]:
     from google.genai import types
     from app.pipeline.golden_v2_runtime_services import _clients
 
-    vertex, _, _ = _clients()
+    tls = threading.local()
+
+    def _get_client():
+        client = getattr(tls, "vertex", None)
+        if client is None:
+            client, _, _ = _clients()
+            tls.vertex = client
+        return client
 
     def _call(prompt: str) -> str:
-        resp = vertex.models.generate_content(
+        resp = _get_client().models.generate_content(
             model="gemini-4-hydrogen",
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SECOND_PASS_SYSTEM_PROMPT,
                 temperature=0.0,
                 response_mime_type="application/json",
+                thinking_config=types.ThinkingConfig(
+                    thinking_level=types.ThinkingLevel.LOW,
+                ),
                 http_options=types.HttpOptions(timeout=60000),
             ),
         )
