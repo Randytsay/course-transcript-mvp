@@ -163,5 +163,30 @@ class GoldenV2PaidDispatchTests(unittest.TestCase):
         self.assertFalse(missing.exists())
 
 
+    def test_concurrency_env_allows_bounded_running_but_still_blocks_unknown(self):
+        import sqlite3
+        from unittest.mock import patch
+        second = self.create_source_job("second", approval=True)
+        third = self.create_source_job("third", approval=True)
+        ledger = GoldenV2Ledger.open_existing(self.db)
+        ledger.claim_next(self.job, worker_id="fake-provider")
+
+        with patch.dict("os.environ", {"GOLDEN_V2_MAX_CONCURRENT_PAID_STAGES": "2"}):
+            check2 = self.preview(job=second, aggregate_trial_cap_cents=1000)
+            self.assertNotIn("UNRECONCILED_GLOBAL_PAID_STAGE", check2["blockers"])
+            ledger.claim_next(second, worker_id="fake-provider")
+            check3 = self.preview(job=third, aggregate_trial_cap_cents=1000)
+            self.assertIn("UNRECONCILED_GLOBAL_PAID_STAGE", check3["blockers"])
+
+        with sqlite3.connect(self.db) as db:
+            db.execute(
+                "UPDATE v2_stages SET state='OUTCOME_UNKNOWN' "
+                "WHERE job_id=? AND name='gemini_primary'", (self.job,),
+            )
+        with patch.dict("os.environ", {"GOLDEN_V2_MAX_CONCURRENT_PAID_STAGES": "5"}):
+            check_unk = self.preview(job=third, aggregate_trial_cap_cents=1000)
+            self.assertIn("UNRECONCILED_GLOBAL_PAID_STAGE", check_unk["blockers"])
+
+
 if __name__ == "__main__":
     unittest.main()

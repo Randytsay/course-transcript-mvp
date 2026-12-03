@@ -91,6 +91,10 @@ def run_paid_executor_pass(*, database: Path, artifact_root: Path,
                         )
                     outcomes.append(result)
                 elif stage in {'gemini_primary', 'chirp_independent', 'third_optional'} and pending['state'] == 'PENDING':
+                    if ledger.paid_dispatch_blocked():
+                        outcomes.append({'job_id': job_id, 'stage': stage,
+                                         'action': 'DEFERRED_CONCURRENCY_OR_GLOBAL_LOCK'})
+                        continue
                     options = paid_services(dict(snapshot))
                     if (not isinstance(options, dict) or set(options) - {'verify_owner', 'verify_capability_and_pricing', 'stage_options', 'read_metadata'}):
                         raise V2Conflict('invalid paid service contract')

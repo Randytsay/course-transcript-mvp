@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 import sqlite3
 import uuid
@@ -39,6 +40,43 @@ def _now() -> str:
 
 def _digest(payload: Any) -> str:
     return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+
+def max_concurrent_paid_stages(default: int = 1) -> int:
+    """Read bounded paid-stage concurrency from GOLDEN_V2_MAX_CONCURRENT_PAID_STAGES."""
+    raw = os.environ.get("GOLDEN_V2_MAX_CONCURRENT_PAID_STAGES", "").strip()
+    if not raw:
+        return default
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return default
+
+
+def has_global_paid_stage_blocker(
+    db: sqlite3.Connection, *, max_concurrent_running: int | None = None,
+) -> bool:
+    """Block on any OUTCOME_UNKNOWN/OVER_BUDGET stage, or when RUNNING hits limit."""
+    if db.execute(
+        "SELECT 1 FROM v2_stages s JOIN v2_jobs j ON s.job_id=j.id "
+        "WHERE j.approved_cents IS NOT NULL "
+        "AND s.name IN ('gemini_primary','chirp_independent','third_optional') "
+        "AND s.state IN ('OUTCOME_UNKNOWN','OVER_BUDGET') LIMIT 1"
+    ).fetchone():
+        return True
+    limit = (
+        max_concurrent_running
+        if max_concurrent_running is not None
+        else max_concurrent_paid_stages()
+    )
+    running = db.execute(
+        "SELECT COUNT(*) FROM v2_stages s JOIN v2_jobs j ON s.job_id=j.id "
+        "WHERE j.approved_cents IS NOT NULL "
+        "AND s.name IN ('gemini_primary','chirp_independent','third_optional') "
+        "AND s.state='RUNNING'"
+    ).fetchone()[0]
+    return int(running) >= limit
 
 
 def approved_trial_exposure(db: sqlite3.Connection) -> int:
@@ -422,14 +460,7 @@ class GoldenV2Ledger:
                     # stage claim under BEGIN IMMEDIATE. Preserve already
                     # observed charges (even when above estimates), and
                     # conservatively reserve every unfinished approved stage.
-                    if db.execute(
-                        "SELECT 1 FROM v2_stages s "
-                        "JOIN v2_jobs j ON s.job_id=j.id "
-                        "WHERE j.approved_cents IS NOT NULL "
-                        "AND s.name IN ('gemini_primary','chirp_independent','third_optional') "
-                        "AND s.state IN ('RUNNING','OUTCOME_UNKNOWN','OVER_BUDGET') "
-                        "LIMIT 1"
-                    ).fetchone():
+                    if has_global_paid_stage_blocker(db):
                         raise V2Conflict(
                             "unreconciled global paid stage blocks further trial charges"
                         )
@@ -725,12 +756,7 @@ class GoldenV2Ledger:
                     or sum(int(x["actual_cents"] or 0) for x in rows)
                     + transfer_cents > job["approved_cents"]):
                 raise V2Conflict("repair exceeds original approved job ceiling")
-            if db.execute(
-                "SELECT 1 FROM v2_stages s JOIN v2_jobs j ON s.job_id=j.id "
-                "WHERE j.approved_cents IS NOT NULL "
-                "AND s.name IN ('gemini_primary','chirp_independent','third_optional') "
-                "AND s.state IN ('RUNNING','OUTCOME_UNKNOWN','OVER_BUDGET') LIMIT 1"
-            ).fetchone():
+            if has_global_paid_stage_blocker(db):
                 raise V2Conflict("unreconciled global paid operation")
             if approved_trial_exposure(db) > aggregate_cap_cents:
                 raise V2Conflict("aggregate V2 budget cap would be exceeded")
@@ -853,13 +879,7 @@ class GoldenV2Ledger:
                     or sum(int(row["estimate_cents"]) for row in stages)
                        > job["approved_cents"]):
                 raise V2Conflict("early repair exceeds original owner job cap")
-            if db.execute(
-                "SELECT 1 FROM v2_stages s JOIN v2_jobs j ON j.id=s.job_id "
-                "WHERE j.approved_cents IS NOT NULL "
-                "AND s.name IN ('gemini_primary','chirp_independent','third_optional') "
-                "AND s.state IN ('RUNNING','OUTCOME_UNKNOWN','OVER_BUDGET') "
-                "LIMIT 1"
-            ).fetchone():
+            if has_global_paid_stage_blocker(db):
                 raise V2Conflict("unreconciled global paid operation")
             if approved_trial_exposure(db) > aggregate_cap_cents:
                 raise V2Conflict("aggregate V2 exposure cap exceeded")
@@ -1886,6 +1906,11 @@ class GoldenV2Ledger:
                     ("NEEDS_REVIEW" if acoustic_review_required else "PROCESSING",
                      job_id),
                 )
+
+    def paid_dispatch_blocked(self) -> bool:
+        """Return True if global unknown/over-budget or concurrency limit is reached."""
+        with self._tx() as db:
+            return has_global_paid_stage_blocker(db)
 
     def status(self, job_id: str) -> dict[str, Any]:
         with self._tx() as db:

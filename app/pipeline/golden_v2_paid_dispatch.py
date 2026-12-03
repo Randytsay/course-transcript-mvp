@@ -15,7 +15,9 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from app.jobs.golden_v2_ledger import MODEL_BY_STAGE, approved_trial_exposure
+from app.jobs.golden_v2_ledger import (
+    MODEL_BY_STAGE, approved_trial_exposure, has_global_paid_stage_blocker,
+)
 from app.pipeline.golden_v2_paid_readiness import inspect_paid_readiness
 
 
@@ -67,13 +69,7 @@ def preview_paid_dispatch(
                     blockers.add("AGGREGATE_TRIAL_CAP_EXCEEDED")
                 # An unresolved billed request cannot be bounded with a
                 # locally guessed upper limit, irrespective of estimates.
-                unknown = db.execute(
-                    "SELECT 1 FROM v2_stages s JOIN v2_jobs j ON j.id=s.job_id "
-                    "WHERE j.approved_cents IS NOT NULL AND "
-                    "s.name IN ('gemini_primary','chirp_independent','third_optional') "
-                    "AND s.state IN ('RUNNING','OUTCOME_UNKNOWN','OVER_BUDGET') LIMIT 1"
-                ).fetchone()
-                if unknown:
+                if has_global_paid_stage_blocker(db):
                     blockers.add("UNRECONCILED_GLOBAL_PAID_STAGE")
                 job = db.execute(
                     "SELECT revision,source_sha,approval_reference,approved_cents,"
