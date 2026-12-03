@@ -74,7 +74,10 @@ def has_global_paid_stage_blocker(
         "SELECT COUNT(*) FROM v2_stages s JOIN v2_jobs j ON s.job_id=j.id "
         "WHERE j.approved_cents IS NOT NULL "
         "AND s.name IN ('gemini_primary','chirp_independent','third_optional') "
-        "AND s.state='RUNNING'"
+        "AND s.state='RUNNING' "
+        "AND NOT (s.name='chirp_independent' AND EXISTS ("
+        "SELECT 1 FROM v2_chirp_operations o "
+        "WHERE o.job_id=s.job_id AND o.status='REVIEW_REQUIRED'))"
     ).fetchone()[0]
     return int(running) >= limit
 

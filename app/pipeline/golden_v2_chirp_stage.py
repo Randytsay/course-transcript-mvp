@@ -238,7 +238,13 @@ def _parse_words(raw_bytes: bytes, window: dict[str, Any]) -> list[dict[str, Any
                         # Chirp V2 can split a zero-boundary bigram across two entries
                         # where the first omits endOffset and the second omits startOffset.
                         candidate_start = start
-                    if candidate_start != start:
+                    is_initial_zero_pair = (
+                        not words and entry_index == 0
+                        and "startOffset" not in entry
+                        and "endOffset" not in entry
+                        and "endOffset" in candidate
+                    )
+                    if candidate_start != start and not is_initial_zero_pair:
                         raise V2Conflict("missing word end has no same-time successor")
                     word_text += candidate["word"]
                     if "endOffset" in candidate:

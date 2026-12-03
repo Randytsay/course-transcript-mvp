@@ -63,5 +63,16 @@ class RawClockTests(unittest.TestCase):
         ])
 
 
+    def test_coalesces_initial_word_missing_both_zero_offsets(self):
+        blob = self.blob([
+            {"word": "清"},
+            {"word": "咖啡", "startOffset": "0.600s", "endOffset": "0.880s"},
+        ])
+        self.assertEqual(_parse_words(blob, self.window), [
+            {"word": "清咖啡", "start_ms": 100000, "end_ms": 100880,
+             "timing_resolution": "COALESCED_ZERO_DURATION_SEQUENCE"},
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()
