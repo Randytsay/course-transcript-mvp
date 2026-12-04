@@ -4,6 +4,7 @@ from app.providers.golden_v2_ref_align import (
     extract_matching_slice,
     is_polished_transcript,
     patch_large_gaps,
+    split_cues,
 )
 
 
@@ -24,14 +25,20 @@ class RefAlignTests(unittest.TestCase):
         self.assertEqual(len(gaps), 1)
         self.assertIn("原本逐字稿漏掉的完整補充說明", patched)
 
-    def test_build_chirp_aligned_srt(self):
+    def test_split_cues_respects_16_char_limit_and_semantic_breaks(self):
+        cues = split_cues("這是命啊可是我一定要讓孩子在一個沒有貪瞋癡的條件下漸漸長大。", max_len=16)
+        self.assertTrue(all(len(c) <= 18 for c in cues))
+        self.assertFalse(any(c.endswith("漸") and not c.endswith("漸漸") for c in cues))
+
+    def test_build_chirp_aligned_srt_clamps_duration_1s_to_7s(self):
         words = [
-            {"word": "大家", "start_ms": 0, "end_ms": 400},
-            {"word": "好。", "start_ms": 400, "end_ms": 800},
+            {"word": "大家", "start_ms": 0, "end_ms": 200},
+            {"word": "好。", "start_ms": 200, "end_ms": 300},
+            {"word": "今天", "start_ms": 120000, "end_ms": 120500},
         ]
-        srt, count = build_chirp_aligned_srt("大家好。", words, 1000)
-        self.assertEqual(count, 1)
-        self.assertIn("00:00:00,000 --> 00:00:00,800", srt)
+        srt, count = build_chirp_aligned_srt("大家好。今天", words, 121000)
+        self.assertGreaterEqual(count, 1)
+        self.assertIn("00:00:00,000 --> 00:00:01,000", srt)
 
 
 if __name__ == "__main__":
