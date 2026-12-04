@@ -140,7 +140,7 @@ def _clients():
     from google.genai import types
     from google.cloud import storage, speech_v2
     project = _require_runtime_env('GOOGLE_CLOUD_PROJECT')
-    vertex = genai.Client(enterprise=True,project=project,location='global',
+    vertex = genai.Client(vertexai=True,project=project,location='global',
                          http_options=types.HttpOptions(api_version='v1',timeout=1800000,
                              retry_options=types.HttpRetryOptions(attempts=1)))
     gcs = storage.Client(project=project)
