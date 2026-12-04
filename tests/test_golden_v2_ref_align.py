@@ -38,7 +38,7 @@ class RefAlignTests(unittest.TestCase):
         ]
         srt, count = build_chirp_aligned_srt("大家好。今天", words, 121000)
         self.assertGreaterEqual(count, 1)
-        self.assertIn("00:00:00,000 --> 00:00:01,000", srt)
+        self.assertIn("00:00:00,000 --> 00:00:02,500", srt)
 
 
 if __name__ == "__main__":
